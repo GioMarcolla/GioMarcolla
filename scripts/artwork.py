@@ -1,9 +1,6 @@
-import base64
 from datetime import timedelta
-from functools import lru_cache
 from html import escape
 import re
-from pathlib import Path
 from textwrap import wrap
 
 PALETTES = {
@@ -81,43 +78,61 @@ def layer(drawing, key, x=0, y=0, scale=1):
     return f'<g transform="translate({x} {y}) scale({scale})">{drawing}</g>'
 
 
-@lru_cache(maxsize=1)
-def nameplate_inlay():
-    material = Path(__file__).with_name("nameplate-inlay.jpg")
-    return base64.b64encode(material.read_bytes()).decode("ascii")
-
-
 def banner(_palette, mobile, name, username):
-    w, h = (700, 258) if mobile else (1200, 332)
-    left = 32 if mobile else 62
-    inset = 514 if mobile else 877
-    divide = inset - 23
-    title_size = min(48 if mobile else 81, int((divide - left) / max(len(name), 1) / .57))
+    w, h = (700, 258) if mobile else (1200, 322)
+    left = 34 if mobile else 58
+    mark_x = 566 if mobile else 985
+    mark_y = 112 if mobile else 144
+    scale = .76 if mobile else 1.02
+    title_size = min(47 if mobile else 78, int((mark_x - left - 75) / max(len(name), 1) / .55))
+    rule_end = round(w * .62)
+    stone_y = h - 37
     art = [
-        '<defs><linearGradient id="enamel" x2="1" y2="1">'
-        '<stop stop-color="#0b1423"/><stop offset=".63" stop-color="#111e2d"/>'
-        '<stop offset="1" stop-color="#1c2531"/></linearGradient>'
-        '<linearGradient id="rail"><stop stop-color="#8f683b"/>'
-        '<stop offset=".22" stop-color="#e0bb81"/><stop offset=".65" stop-color="#b7894f"/>'
-        '<stop offset="1" stop-color="#f1d9a4"/></linearGradient>'
-        f'<clipPath id="inlay"><path d="M{inset} 8H{w-6}V{h-8}H{divide}V32Z"/></clipPath>'
-        '</defs>',
-        rect(0, 0, w, h, "url(#enamel)"),
-        f'<image href="data:image/jpeg;base64,{nameplate_inlay()}" x="{divide}" y="8" '
-        f'width="{w-divide}" height="{h-16}" preserveAspectRatio="xMidYMid slice" '
-        'clip-path="url(#inlay)"/>',
-        # One ruled register, plus the seam that mounts the stone insert.
-        rect(0, 25, inset - 53, 2 if mobile else 3, "url(#rail)"),
-        '<path d="' + "".join(f"M{x} 28l3 -3" for x in range(1, inset - 57, 4))
-        + '" stroke="#49311f" stroke-width=".45" opacity=".55"/>',
-        f'<path d="M{inset} 8L{divide} 32V{h-8}" fill="none" stroke="url(#rail)" '
-        'stroke-width="1.5"/>',
-        f'<path d="M{divide-2} 33V{h-8}" fill="none" stroke="#000" opacity=".52"/>',
-        text(left-2, 116 if mobile else 151, name, title_size, "#fff0d7", style="display", weight=600),
-        text(left, 155 if mobile else 202, "Engineering log", 24 if mobile else 30,
+        '<defs><linearGradient id="face" x2="0" y2="1">'
+        '<stop stop-color="#111d30"/><stop offset="1" stop-color="#0b111d"/>'
+        '</linearGradient><linearGradient id="alloy" x2="1" y2="1">'
+        '<stop stop-color="#a17a47"/><stop offset=".37" stop-color="#eccea0"/>'
+        '<stop offset=".68" stop-color="#d0a571"/><stop offset="1" stop-color="#977040"/>'
+        '</linearGradient><linearGradient id="binding" x2="0" y2="1">'
+        '<stop stop-color="#3f1725"/><stop offset=".36" stop-color="#8d4055"/>'
+        '<stop offset=".58" stop-color="#68283e"/><stop offset="1" stop-color="#451823"/>'
+        '</linearGradient><linearGradient id="stone" x2="0" y2="1">'
+        '<stop stop-color="#c2b7a8"/><stop offset=".22" stop-color="#ede5d9"/>'
+        '<stop offset=".72" stop-color="#ded4c6"/><stop offset="1" stop-color="#aa9f94"/>'
+        '</linearGradient></defs>',
+        rect(0, 0, w, h, "url(#face)"),
+        rect(left, 23, rule_end - left, 2, "url(#alloy)"),
+        '<path d="' + "".join(f"M{x} 25l2 -2" for x in range(left, rule_end - 2, 4))
+        + '" stroke="#49311f" stroke-width=".4" opacity=".48"/>',
+        text(left-2, 106 if mobile else 138, name, title_size, "#fff0d7", style="display", weight=600),
+        text(left, 144 if mobile else 182, "Engineering log", 25 if mobile else 29,
              "#dcc7ac", style="display"),
-        line(left, h-47, left+23, h-47, "#b7808e", 2),
-        text(left+31, h-42, f"@{username}", 15 if mobile else 17, "#d8c5b7"),
+        line(left, stone_y - 26, left+21, stone_y - 26, "#b7808e", 2),
+        text(left+30, stone_y-21, f"@{username}", 15 if mobile else 17, "#d8c5b7"),
+        # A split, angular flight mark with a recessed four-point navigation cut.
+        f'<g transform="translate({mark_x} {mark_y}) scale({scale})">',
+        '<path d="M0-92 85 75 21 48 0 60-22 48-85 75Z" fill="#030914" opacity=".55" '
+        'transform="translate(2 3)"/>',
+        '<path d="M0-92 85 75 21 48 0 60-22 48-85 75Z" fill="url(#alloy)" '
+        'stroke="#ebca90" stroke-width="1.1"/>',
+        '<path d="M0-92 0 60-22 48-85 75Z" fill="#f0d8aa" opacity=".43"/>',
+        '<path d="M0-92 18 34 85 75 21 48 0 60Z" fill="#8f6236" opacity=".32"/>',
+        '<path d="M0-29 6 5 31 14 6 22 0 42-6 22-31 14-6 5Z" '
+        'fill="#111d30" stroke="#8c6337" stroke-width=".7"/>',
+        '</g>',
+        # The binding and stone plinth run the full width and share a single joint.
+        rect(0, stone_y - 5, w, 7, "url(#binding)"),
+        rect(0, stone_y + 2, w, 1.5, "url(#alloy)"),
+        rect(0, stone_y + 3.5, w, 20, "url(#stone)"),
+        f'<g transform="translate(0 {stone_y+3.5}) scale({w/1200} 1)" fill="none" stroke="#756772">',
+        '<path d="M27 20Q50 17 71 13T139 10Q180 6 208 0M82 12Q113 13 137 7L159 0'
+        'M333 20Q363 12 410 14T513 9L544 0M419 12Q454 10 482 0'
+        'M670 20Q699 12 733 13T823 8L854 0M751 12Q783 8 795 0'
+        'M1010 20Q1042 14 1075 15T1167 7L1191 0" stroke-width="1.25" opacity=".49"/>',
+        '<path d="M25 20Q55 15 83 14T154 9Q184 5 206 0M336 20Q367 16 414 15T526 8'
+        'M671 20Q712 16 743 14T842 4M1012 20Q1058 16 1093 15T1184 3" '
+        'stroke-width="2.3" opacity=".18"/></g>',
+        rect(0, stone_y + 23.5, w, 1, "#978265"),
     ]
     return svg(w, h, art)
 
@@ -190,7 +205,7 @@ def activity_card(p, kind, label, value, detail, series):
 
 
 def engineering_log(p, mobile, name, login, dates, values, cards):
-    w, header_height = (700, 258) if mobile else (1200, 332)
+    w, header_height = (700, 258) if mobile else (1200, 322)
     columns = 2 if mobile else 3
     chart_w, chart_h = (520, 181) if mobile else (1200, 219)
     pad = 20 if mobile else 37
@@ -198,7 +213,7 @@ def engineering_log(p, mobile, name, login, dates, values, cards):
     chart_scale = (w - 2 * pad) / chart_w
     card_scale = bay_w / 380
     row_h = 183 * card_scale
-    chart_y = header_height + 17
+    chart_y = header_height + 9
     stats_y = chart_y + chart_h * chart_scale + 18
     h = round(stats_y + len(cards) // columns * row_h + 17)
     enamel = PALETTES["dark"]
@@ -206,7 +221,6 @@ def engineering_log(p, mobile, name, login, dates, values, cards):
     # Warm labels and a fine gold divider carry across the join.
     art = surface(w, h, enamel)
     art.append(layer(banner(p, mobile, name, login), "nameplate"))
-    art.append(line(pad, header_height + 1, w - pad, header_height + 1, enamel["gold"]))
     art.append(layer(trend(enamel, mobile, values, dates, integrated=True), "recent",
                      pad, chart_y, chart_scale))
     art.append(line(pad, stats_y, w - pad, stats_y, enamel["gold"]))
@@ -220,7 +234,6 @@ def engineering_log(p, mobile, name, login, dates, values, cards):
         x = round(pad + i % columns * bay_w, 2)
         y = round(stats_y + i // columns * row_h, 2)
         art.append(layer(activity_card(enamel, *card), f"metric-{i}", x, y, card_scale))
-    art.append(line(w - 1, header_height, w - 1, h - 1, enamel["gold"]))
     return svg(w, h, art)
 
 
