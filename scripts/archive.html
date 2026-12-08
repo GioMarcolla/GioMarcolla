@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Contribution history · __NAME__</title>
+<style>
+:root { color-scheme: light dark; --paper:#f5f0e9; --ink:#162437; --soft:#485166; --line:#c5b9b2; --ruby:#6d293d; --on-ruby:#fff8f0; --glow:#b38a54; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper:#111c2d; --ink:#fbf3e9; --soft:#c0ccdb; --line:#506078; --ruby:#a95068; --on-ruby:#fff8f0; --glow:#e3bd82; }
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); font:1rem/1.5 "Helvetica Neue", Arial, sans-serif; }
+main { max-width:78rem; margin-inline:auto; padding:clamp(1rem, 4vw, 3rem); }
+a { color:var(--ink); text-underline-offset:.25em; }
+a:focus-visible, button:focus-visible, .years:focus-visible { outline:2px solid var(--glow); outline-offset:3px; }
+header { border-block-start:4px solid var(--glow); padding-block-start:1rem; }
+h1 { font-size:clamp(2rem, 6vw, 4.25rem); line-height:1.05; letter-spacing:-.045em; margin:.7rem 0 1.4rem; }
+h2 { margin:0; font-size:clamp(1.25rem, 3vw, 1.65rem); }
+.trend { display:block; width:100%; height:auto; }
+.history { margin-block-start:2rem; }
+.history-head { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+.controls { display:flex; flex-wrap:wrap; gap:.5rem; }
+button { font:inherit; cursor:pointer; border:1px solid var(--line); border-radius:.4rem; color:var(--ink); background:transparent; min-height:2.75rem; padding:.5rem .9rem; }
+button:hover { border-color:var(--glow); }
+button[aria-pressed=true] { background:var(--ruby); color:var(--on-ruby); border-color:var(--ruby); }
+button:disabled { opacity:.45; cursor:default; }
+.years { display:flex; list-style:none; gap:.75rem; margin:1rem 0 .8rem; padding:0 0 .6rem; overflow-x:auto; overscroll-behavior-inline:contain; scroll-snap-type:x proximity; }
+.years li { flex:0 0 min(100%, 44rem); min-width:0; scroll-snap-align:start; }
+.years img { width:100%; height:auto; display:block; }
+.filters { margin-block-start:.5rem; }
+.filters h3 { font-size:1rem; margin:0 0 .55rem; color:var(--soft); }
+.status { color:var(--soft); margin:1rem 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a href="https://github.com/__LOGIN__">__NAME__ on GitHub</a>
+    <h1>Contribution history</h1>
+  </header>
+  <picture>
+    <source media="(max-width:600px) and (prefers-color-scheme:dark)" srcset="charts/trend-phone-dark.svg">
+    <source media="(max-width:600px)" srcset="charts/trend-phone-light.svg">
+    <source media="(prefers-color-scheme:dark)" srcset="charts/trend-dark.svg">
+    <img class="trend" src="charts/trend-light.svg" width="1200" height="219"
+         alt="__RECENT__ contributions in the last 30 days">
+  </picture>
+  <section class="history" aria-labelledby="history-title">
+    <div class="history-head">
+      <h2 id="history-title">__YEAR_RANGE__</h2>
+      <div class="controls">
+        <button id="newer" type="button" disabled>← Newer</button>
+        <button id="older" type="button">Older →</button>
+      </div>
+    </div>
+    <ul class="years" tabindex="0" aria-label="Contribution calendars, newest year first">
+__YEAR_CARDS__
+    </ul>
+    <section class="filters" aria-labelledby="filters-title">
+      <h3 id="filters-title">Show</h3>
+      <div class="controls">
+        <button data-period="full" aria-pressed="true" type="button">Full year</button>
+        <button data-period="q1" aria-pressed="false" type="button">Q1</button>
+        <button data-period="q2" aria-pressed="false" type="button">Q2</button>
+        <button data-period="q3" aria-pressed="false" type="button">Q3</button>
+        <button data-period="q4" aria-pressed="false" type="button">Q4</button>
+      </div>
+    </section>
+    <p class="status" role="status">Full calendar years</p>
+  </section>
+</main>
+<script>
+const track = document.querySelector('.years');
+const cards = [...track.querySelectorAll('li')];
+const newer = document.querySelector('#newer');
+const older = document.querySelector('#older');
+const filters = [...document.querySelectorAll('[data-period]')];
+const status = document.querySelector('.status');
+
+function updateArrows() {
+  newer.disabled = track.scrollLeft < 2;
+  older.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
+}
+
+function step(direction) {
+  const distance = cards[1].offsetLeft - cards[0].offsetLeft;
+  track.scrollBy({ left: distance * direction,
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+}
+
+function setPeriod(period) {
+  for (const button of filters) button.setAttribute('aria-pressed', String(button.dataset.period === period));
+  for (const card of cards) {
+    const prefix = 'charts/' + card.dataset.year + '-' + period;
+    const totals = JSON.parse(card.dataset.totals);
+    card.querySelector('source').srcset = prefix + '-dark.svg';
+    const image = card.querySelector('img');
+    image.src = prefix + '-light.svg';
+    image.alt = (period === 'full' ? card.dataset.year : period.toUpperCase() + ' ' + card.dataset.year)
+      + ', ' + totals[period].toLocaleString() + ' contributions';
+  }
+  status.textContent = period === 'full' ? 'Full calendar years' : period.toUpperCase() + ' across all 10 years';
+}
+
+newer.addEventListener('click', () => step(-1));
+older.addEventListener('click', () => step(1));
+track.addEventListener('scroll', updateArrows, { passive:true });
+window.addEventListener('resize', updateArrows);
+for (const button of filters) button.addEventListener('click', () => setPeriod(button.dataset.period));
+updateArrows();
+</script>
+</body>
+</html>

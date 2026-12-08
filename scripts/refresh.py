@@ -7,6 +7,7 @@ from pathlib import Path
 import tempfile
 from urllib.parse import urlsplit
 
+import archive_page
 import artwork
 import profile_data
 
@@ -89,10 +90,9 @@ class Profile:
                 asset.unlink()
 
 
-def activity(profile, data, today):
+def activity(profile, config, data, today):
     counts = data["counts"]
     year_start = ago_months(today, 12) + ONE_DAY
-    half_start = ago_months(today, 6) + ONE_DAY
     current, longest, since = streaks(counts, today)
     period = total_between(counts, year_start, today)
     edges = [ago_months(today, offset) + ONE_DAY for offset in range(12, -1, -1)]
@@ -113,32 +113,21 @@ def activity(profile, data, today):
         ("stars", "Stars earned", f"{data['stars']:,}", "On public repositories", (data["stars"],)),
     ]
     profile.parts.append("## GitHub activity")
-    images = [
-        profile.picture(f"activity-{kind}", f"{label}: {value}. {detail}.",
-                        lambda p, m: artwork.activity_card(p, kind, label, value, detail, series),
-                        width="240")
-        for kind, label, value, detail, series in cards
-    ]
-    profile.row(images)
-
-    def chart(key, title, start, end):
-        amount = total_between(counts, start, end)
-        alt = f"{title}: {amount:,} contributions, {start.isoformat()} through {min(today, end).isoformat()}"
-        return profile.picture(key, alt, lambda p, m: artwork.calendar(
-            p, m, title, start, end, counts, today), mobile=True)
-
-    profile.parts.append(chart("calendar-6m", "Last 6 months", half_start, today))
-    details = [("calendar-12m", "Last 12 months", year_start, today)]
-    details += [(f"calendar-{year}", str(year), date(year, 1, 1), date(year, 12, 31))
-                for year in range(today.year, data["joined"] - 1, -1)]
-    for key, title, start, end in details:
-        summary = f"{title} · {total_between(counts, start, end):,} contributions"
-        profile.parts.append(f"<details><summary>{summary}</summary>\n\n"
-                             + chart(key, title, start, end) + "\n\n</details>")
-    days = [today - ONE_DAY * index for index in range(29, -1, -1)]
-    values = [counts.get(day, 0) for day in days]
+    dates, values = recent_activity(counts, today)
     profile.parts.append(profile.picture("trend-30d", f"{sum(values):,} contributions in 30 days",
-                                        lambda p, m: artwork.trend(p, m, values, days), mobile=True))
+                                        lambda p, m: artwork.trend(p, m, values, dates), mobile=True))
+    summary = " ".join(f"{label}: {value}. {detail}."
+                       for _, label, value, detail, _ in cards)
+    profile.parts.append(profile.picture("activity-cards", summary,
+                                        lambda p, m: artwork.activity_grid(p, m, cards), mobile=True))
+    login = config["username"]
+    profile.parts.append(f"[Browse 10 years of contributions · full year or by quarter →]"
+                         f"(https://{login.lower()}.github.io/{login}/)")
+
+
+def recent_activity(counts, today):
+    dates = [today - ONE_DAY * index for index in range(29, -1, -1)]
+    return dates, [counts.get(day, 0) for day in dates]
 
 
 def projects(profile, cards, metrics, login):
@@ -188,7 +177,7 @@ def render(config, data, today, demo=False):
                                 width=str(max(92, 43 + len(link["label"]) * 8)), url=link["url"])
                  for i, link in enumerate(links)])
     if data:
-        activity(profile, data, today)
+        activity(profile, config, data, today)
     else:
         profile.parts.append(f"[View GitHub activity]({github}#contribution-graph)")
     fields = [
@@ -222,6 +211,7 @@ def main():
     mode.add_argument("--demo", action="store_true", help="Use clearly labeled sample data.")
     mode.add_argument("--bootstrap", action="store_true", help="Render profile before the first run.")
     parser.add_argument("--output", type=Path, default=ROOT)
+    parser.add_argument("--pages-output", type=Path, help="Generate the interactive activity archive.")
     args = parser.parse_args()
     if args.demo and args.output.resolve() == ROOT:
         parser.error("--demo requires a separate --output directory")
@@ -235,6 +225,9 @@ def main():
             ("X", "https://x.com"))]
     else:
         data = None if args.bootstrap else profile_data.fetch(config, today)
+    if data and args.pages_output:
+        dates, values = recent_activity(data["counts"], today)
+        archive_page.build(args.pages_output, config, data["counts"], today, dates, values)
     render(config, data, today, demo=args.demo).write(args.output)
 
 
