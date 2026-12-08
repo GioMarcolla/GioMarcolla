@@ -11,7 +11,7 @@ on:
       - .github/workflows/refresh.yml
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: profile-refresh-${{ github.ref }}
@@ -21,13 +21,15 @@ jobs:
   refresh:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Generate README and artwork
         env:
           GH_TOKEN: ${{ github.token }}
           PROFILE_TOKEN: ${{ secrets.PROFILE_TOKEN }}
-        run: python3 scripts/refresh.py
+        run: python3 scripts/refresh.py --pages-output _site
       - name: Commit refreshed profile
         run: |
           git add -A -- README.md assets
@@ -36,3 +38,21 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'Refresh profile activity and cards'
           git push
+      - name: Package contribution history
+        uses: actions/upload-pages-artifact@v4.0.0
+        with:
+          path: _site
+
+  deploy:
+    needs: refresh
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Publish contribution history
+        id: pages
+        uses: actions/deploy-pages@v4.0.5
