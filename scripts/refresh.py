@@ -95,21 +95,32 @@ def activity(profile, data, today):
     half_start = ago_months(today, 6) + ONE_DAY
     current, longest, since = streaks(counts, today)
     period = total_between(counts, year_start, today)
-    totals = [
-        ("Contributions in 12 months", f"{period:,}", ""),
-        ("Current streak", f"{current:,} days", f"Since {since:%b %d, %Y}" if since else ""),
-        ("Longest streak", f"{longest:,} days", ""),
-        (f"Contributions since {data['joined']}", f"{sum(counts.values()):,}", ""),
-        ("Public repositories", f"{data['repos']:,}", ""),
-        ("Stars earned", f"{data['stars']:,}", ""),
-        ("Release downloads", f"{data['downloads']:,}", ""),
+    edges = [ago_months(today, offset) + ONE_DAY for offset in range(12, -1, -1)]
+    monthly = [total_between(counts, first, last - ONE_DAY)
+               for first, last in zip(edges, edges[1:])]
+    recent = [bool(counts.get(today - ONE_DAY * offset)) for offset in range(6, -1, -1)]
+    def days(count):
+        return f"{count:,} day" + ("s" if count != 1 else "")
+
+    cards = [
+        ("year", "Contributions", f"{period:,}", "Last 12 months", monthly),
+        ("current", "Current streak", days(current),
+         f"Since {since:%b %d, %Y}" if since else "No active streak", recent),
+        ("record", "Longest streak", days(longest), "Personal best", ()),
+        ("history", "Lifetime contributions", f"{sum(counts.values()):,}",
+         f"Since {data['joined']}", (data["joined"], today.year)),
+        ("repos", "Public repositories", f"{data['repos']:,}", "Repositories on GitHub", ()),
+        ("stars", "Stars earned", f"{data['stars']:,}", "On public repositories", (data["stars"],)),
     ]
-    alt = ". ".join(f"{label}: {value}" + (f", {detail}" if detail else "")
-                    for label, value, detail in totals)
-    profile.parts.extend([
-        "## GitHub activity",
-        profile.picture("stats", alt, lambda p, m: artwork.statistics(p, m, totals), mobile=True),
-    ])
+    profile.parts.append("## GitHub activity")
+    images = [
+        profile.picture(f"activity-{kind}", f"{label}: {value}. {detail}.",
+                        lambda p, m: artwork.activity_card(p, kind, label, value, detail, series),
+                        width="240")
+        for kind, label, value, detail, series in cards
+    ]
+    profile.row(images[:3])
+    profile.row(images[3:])
 
     def chart(key, title, start, end):
         amount = total_between(counts, start, end)

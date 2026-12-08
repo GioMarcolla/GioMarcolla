@@ -8,7 +8,7 @@ PALETTES = {
                   cells=("#e9e3d9", "#d4bd8c", "#ae824d", "#85505b", "#68283b")),
     "dark": dict(bg="#101c2e", panel="#182943", ink="#faf3e7", soft="#bac9da",
                  line="#41526b", gold="#d6b77a", ruby="#c78093", ice="#263b55",
-                 cells=("#263650", "#614658", "#955364", "#c28173", "#e4bc78")),
+                 navy="#1b2f4a", cells=("#263650", "#614658", "#955364", "#c28173", "#e4bc78")),
 }
 ONE_DAY = timedelta(days=1)
 
@@ -37,9 +37,34 @@ def svg(w, h, body):
             f'viewBox="0 0 {w} {h}">{"".join(body)}</svg>\n')
 
 
+def surface(w, h, p, *, banner=False):
+    if "navy" not in p:
+        return [rect(1, 1, w - 2, h - 2, "url(#surface)" if banner else p["panel"],
+                     p["line"], 8)]
+    # Composite a low-amplitude, blue-weighted Perlin texture into the navy ramp.
+    return [
+        '<defs><linearGradient id="navy" x2="1" y2="1">'
+        f'<stop stop-color="{p["bg"]}"/><stop offset="1" stop-color="{p["navy"]}"/>'
+        '</linearGradient><filter id="navy-grain" color-interpolation-filters="sRGB" '
+        'x="0%" y="0%" width="100%" height="100%">'
+        '<feTurbulence type="fractalNoise" baseFrequency=".46" numOctaves="3" seed="41" '
+        'stitchTiles="stitch" result="grain"/>'
+        '<feColorMatrix in="grain" type="matrix" '
+        'values=".73 .04 .04 0 0  .10 .82 .07 0 0  .15 .14 .94 0 0  0 0 0 0 .044" '
+        '/>'
+        '</filter></defs>',
+        rect(1, 1, w - 2, h - 2, "url(#navy)", radius=8),
+        # Keep the noise overlay within the rounded plaque.
+        f'<defs><clipPath id="navy-edge">{rect(1, 1, w - 2, h - 2, "white", radius=8)}'
+        '</clipPath></defs>',
+        f'<g clip-path="url(#navy-edge)"><rect x="1" y="1" width="{w-2}" height="{h-2}" '
+        'fill="transparent" filter="url(#navy-grain)"/></g>',
+        rect(1, 1, w - 2, h - 2, "none", p["line"], 8),
+    ]
+
+
 def panel(w, h, p):
-    return [rect(1, 1, w - 2, h - 2, p["panel"], p["line"], 7),
-            rect(1, 16, 4, h - 32, p["gold"])]
+    return surface(w, h, p) + [rect(1, 16, 4, h - 32, p["gold"])]
 
 
 def banner(p, mobile, name, username):
@@ -53,7 +78,7 @@ def banner(p, mobile, name, username):
         '</linearGradient><linearGradient id="metal"><stop stop-color="#8d6434"/>'
         '<stop offset=".48" stop-color="#e6c992"/><stop offset="1" stop-color="#9d7746"/>'
         '</linearGradient></defs>',
-        rect(1, 1, w - 2, h - 2, "url(#surface)", p["line"], 8),
+        *surface(w, h, p, banner=True),
         rect(17, 14, w - 34, 3, "url(#metal)"),
         f'<path d="M {cx - radius - 35} 24 H {w - 25} V {h - 62} H {cx + 28} Z" '
         f'fill="{p["panel"]}" opacity=".55"/>',
@@ -80,24 +105,69 @@ def banner(p, mobile, name, username):
 
 def badge(p, label):
     w = max(92, 43 + len(label) * 8)
-    return svg(w, 36, [rect(1, 1, w - 2, 34, p["panel"], p["line"], 4),
+    return svg(w, 36, [*surface(w, 36, p),
                       rect(1, 1, 4, 34, p["gold"], radius=2),
                       text(15, 23, label, 14, p["ink"]),
                       text(w - 12, 23, "↗", 13, p["gold"], anchor="end")])
 
 
-def statistics(p, mobile, stats):
-    cols, cell_width = (2, 214) if mobile else (4, 284)
-    w, h = (460, 373) if mobile else (1200, 239)
-    art = panel(w, h, p)
-    art.append(text(22, 34, "GITHUB ACTIVITY", 18 if mobile else 20, p["ruby"], style="mono"))
-    for i, (label, value, detail) in enumerate(stats):
-        x, y = 22 + (i % cols) * cell_width, 58 + (i // cols) * 74
-        art += [line(x, y, x + cell_width - 17, y, p["line"]),
-                text(x, y + 30, value, 26 if mobile else 29, p["ink"], style="serif"),
-                text(x, y + 49, label, 13 if mobile else 15, p["soft"])]
-        if detail:
-            art.append(text(x, y + 65, detail, 12, p["soft"]))
+def activity_card(p, kind, label, value, detail, series):
+    w, h = 380, 183
+    accent = p["ruby"] if kind in ("current", "history") else p["gold"]
+    art = surface(w, h, p)
+    art += [
+        rect(19, 18, 30, 3, accent, radius=1.5),
+        text(19, 49, label, 16, p["ink"]),
+        text(17, 116, value, 58 if len(value) < 6 else 46, p["ink"], style="serif"),
+        line(19, 135, w - 19, 135, p["line"]),
+        text(19, 160, detail, 14, p["soft"]),
+    ]
+    if kind == "year":
+        peak = max(max(series), 1)
+        for index, total in enumerate(series):
+            height = round(46 * total / peak, 1)
+            x = 226 + index * 11
+            art.append(rect(x, 116 - max(height, 2), 7, max(height, 2),
+                            accent if index == len(series) - 1 else p["line"], radius=2))
+        art.append(line(226, 119, 355, 119, p["line"]))
+    elif kind == "current":
+        for index, active in enumerate(series):
+            x = 227 + index * 19
+            art.append(rect(x, 88, 14, 24, accent if active else p["ice"],
+                            accent if active else p["line"], radius=4))
+        art.append(text(290, 78, "LAST 7 DAYS", 10, p["soft"], style="mono", anchor="middle"))
+    elif kind == "record":
+        art += [
+            f'<path d="M267 89 L254 119 L268 115 L276 126 L287 103 M295 98 L311 124 '
+            f'L319 112 L332 116 L315 87" fill="{p["ruby"]}" opacity=".8"/>',
+            f'<circle cx="291" cy="83" r="28" fill="{p["ice"]}" stroke="{accent}" stroke-width="2"/>',
+            f'<path d="M291 65l4 12 13 0-10 8 4 12-11-7-11 7 4-12-10-8 13 0z" fill="{accent}"/>',
+        ]
+    elif kind == "history":
+        earliest, latest = series
+        art.append(line(232, 96, 350, 96, p["line"], 2))
+        for index in range(5):
+            x = 232 + index * 29.5
+            art.append(f'<circle cx="{x}" cy="96" r="{5 if index in (0, 4) else 3}" '
+                       f'fill="{accent if index in (0, 4) else p["line"]}"/>')
+        art += [text(232, 119, earliest, 11, p["soft"], anchor="middle"),
+                text(350, 119, latest, 11, p["soft"], anchor="middle")]
+    elif kind == "repos":
+        for index, offset in enumerate((26, 13, 0)):
+            x, y = 244 + offset, 70 + offset // 2
+            art += [rect(x, y, 79, 38, p["ice"] if index < 2 else p["bg"],
+                         p["line"] if index < 2 else accent, radius=5),
+                    line(x + 13, y + 15, x + 31, y + 15, accent if index == 2 else p["line"], 2),
+                    line(x + 13, y + 24, x + 59, y + 24, p["line"])]
+    else:
+        art += [
+            f'<path d="M291 58l9 20 22 2-16 15 5 22-20-12-20 12 5-22-16-15 22-2z" '
+            f'fill="{accent if series[0] else p["ice"]}" stroke="{accent}" stroke-width="2"/>',
+            line(247, 98, 247, 109, accent),
+            line(242, 103.5, 252, 103.5, accent),
+            line(329, 66, 329, 79, accent),
+            line(323, 72.5, 335, 72.5, accent),
+        ]
     return svg(w, h, art)
 
 
