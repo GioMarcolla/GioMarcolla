@@ -129,7 +129,10 @@ def activity(profile, config, data, today):
             f"history-{year}", f"{year}: {total:,} contributions",
             lambda p, m: artwork.calendar(p, False, str(year), start, end, counts, today),
             width="630")
-        years.append(f'<td width="640">{chart}</td>')
+        # GitHub shrinks percentage-capped images inside tables. A nonbreaking
+        # spacer sets the cell's intrinsic width without relying on stripped CSS.
+        spacer = "&#160;" * 130
+        years.append(f'<td width="640">{chart}<div aria-hidden="true">{spacer}</div></td>')
     profile.parts.append("<table><tbody><tr>\n" + "\n".join(years) + "\n</tr></tbody></table>")
     login = config["username"]
     archive = f"https://{login.lower()}.github.io/{login}/"
