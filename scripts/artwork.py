@@ -1,15 +1,18 @@
+import base64
 from datetime import timedelta
+from functools import lru_cache
 from html import escape
 import re
+from pathlib import Path
 from textwrap import wrap
 
 PALETTES = {
-    "light": dict(bg="#f8f5ef", panel="#ffffff", ink="#13243c", soft="#46546a",
-                  line="#c9c3b8", gold="#967036", ruby="#68283b", ice="#dce7ed",
-                  cells=("#e9e3d9", "#d4bd8c", "#ae824d", "#85505b", "#68283b")),
-    "dark": dict(bg="#101c2e", panel="#182943", ink="#faf3e7", soft="#bac9da",
-                 line="#41526b", gold="#d6b77a", ruby="#c78093", ice="#263b55",
-                 navy="#1b2f4a", cells=("#263650", "#614658", "#955364", "#c28173", "#e4bc78")),
+    "light": dict(bg="#eee8dc", panel="#f8f3e9", ink="#15202e", soft="#554f56",
+                  line="#c2ae94", gold="#825a32", ruby="#6f2038", ice="#e6d9cc",
+                  cells=("#e9dfd1", "#d4ba96", "#aa785d", "#8b4659", "#671e35")),
+    "dark": dict(bg="#0b111d", panel="#121d2a", ink="#fff2dc", soft="#c5bdc4",
+                 line="#574a42", gold="#dab981", ruby="#d59baa", ice="#262735",
+                 navy="#141f30", cells=("#242633", "#694356", "#a05b68", "#cc8d83", "#efbf83")),
 }
 ONE_DAY = timedelta(days=1)
 
@@ -39,10 +42,9 @@ def svg(w, h, body):
             f'viewBox="0 0 {w} {h}">{"".join(body)}</svg>\n')
 
 
-def surface(w, h, p, *, banner=False):
+def surface(w, h, p):
     if "navy" not in p:
-        return [rect(1, 1, w - 2, h - 2, "url(#surface)" if banner else p["panel"],
-                     p["line"], 8)]
+        return [rect(1, 1, w - 2, h - 2, p["panel"], p["line"], 2)]
     # Composite a low-amplitude, blue-weighted Perlin texture into the navy ramp.
     return [
         '<defs><linearGradient id="navy" x2="1" y2="1">'
@@ -52,16 +54,16 @@ def surface(w, h, p, *, banner=False):
         '<feTurbulence type="fractalNoise" baseFrequency=".46" numOctaves="3" seed="41" '
         'stitchTiles="stitch" result="grain"/>'
         '<feColorMatrix in="grain" type="matrix" '
-        'values=".73 .04 .04 0 0  .10 .82 .07 0 0  .15 .14 .94 0 0  0 0 0 0 .032" '
+        'values=".73 .04 .04 0 0  .10 .82 .07 0 0  .15 .14 .94 0 0  0 0 0 0 .019" '
         '/>'
         '</filter></defs>',
-        rect(1, 1, w - 2, h - 2, "url(#navy)", radius=8),
+        rect(1, 1, w - 2, h - 2, "url(#navy)", radius=2),
         # Keep the noise overlay within the rounded plaque.
-        f'<defs><clipPath id="navy-edge">{rect(1, 1, w - 2, h - 2, "white", radius=8)}'
+        f'<defs><clipPath id="navy-edge">{rect(1, 1, w - 2, h - 2, "white", radius=2)}'
         '</clipPath></defs>',
         f'<g clip-path="url(#navy-edge)"><rect x="1" y="1" width="{w-2}" height="{h-2}" '
         'fill="transparent" filter="url(#navy-grain)"/></g>',
-        rect(1, 1, w - 2, h - 2, "none", p["line"], 8),
+        rect(1, 1, w - 2, h - 2, "none", p["line"], 2),
     ]
 
 
@@ -79,103 +81,43 @@ def panel(w, h, p):
             f'<path d="M4 21 Q10 {h//2} 5 {h-22}" fill="none" stroke="#b86578" opacity=".6"/>']
 
 
-def metal():
-    return ('<defs><linearGradient id="brass" x2="0" y2="1">'
-            '<stop stop-color="#754823"/><stop offset=".22" stop-color="#e8c58a"/>'
-            '<stop offset=".52" stop-color="#bc8a4f"/><stop offset=".8" stop-color="#f0d39c"/>'
-            '<stop offset="1" stop-color="#8d5a31"/></linearGradient>'
-            '<pattern id="knurl" width="5" height="5" patternUnits="userSpaceOnUse">'
-            '<path d="M-1 1L4 6M3 -1L6 2M-1 4L4 -1M3 6L6 3" '
-            'stroke="#62401f" stroke-width=".65" opacity=".8"/>'
-            '<path d="M0 5L5 0M0 0L5 5" stroke="#fff2cb" stroke-width=".45" opacity=".8"/>'
-            '</pattern></defs>')
+@lru_cache(maxsize=1)
+def nameplate_inlay():
+    material = Path(__file__).with_name("nameplate-inlay.jpg")
+    return base64.b64encode(material.read_bytes()).decode("ascii")
 
 
-def trim(x, y, w, h):
-    return [rect(x, y + 3, w, h + 1, "#241525", radius=1),
-            rect(x, y, w, h, "url(#brass)", radius=1),
-            rect(x, y, w, h, "url(#knurl)", radius=1)]
-
-
-def marble(w, h, dark):
+def banner(_palette, mobile, name, username):
+    w, h = (700, 258) if mobile else (1200, 332)
+    left = 32 if mobile else 62
+    inset = 514 if mobile else 877
+    divide = inset - 23
+    title_size = min(48 if mobile else 81, int((divide - left) / max(len(name), 1) / .57))
     art = [
-        '<defs><linearGradient id="stone" x2="1" y2="1">'
-        '<stop stop-color="#fffdfa"/><stop offset=".56" stop-color="#e8e3dd"/>'
-        '<stop offset="1" stop-color="#c7c1bb"/></linearGradient>'
-        f'<clipPath id="stone-edge">{rect(0, 0, w, h, "white", radius=7)}</clipPath></defs>',
-        f'<g clip-path="url(#stone-edge)" opacity="{.92 if dark else 1}">',
-        rect(0, 0, w, h, "url(#stone)"),
-    ]
-    paths = [
-        "M-25 226 C70 188 101 182 160 128 S276 94 329 40 S386 16 455 -17",
-        "M-19 240 C74 202 106 171 170 137 S284 114 342 52 S423 0 471 -21",
-        "M146 145 C175 130 183 110 212 101 S269 79 285 66",
-        "M260 103 C294 100 320 81 350 77 S401 56 432 22",
-        "M310 291 C397 235 445 219 480 173 S588 126 617 75 S663 34 718 -7",
-        "M332 286 C401 255 464 210 491 181 S585 144 633 75 S683 28 737 -7",
-        "M487 175 C514 175 537 159 559 153 S613 126 629 113",
-        "M620 285 C711 230 740 204 781 173 S891 125 923 83 S991 22 1040 -14",
-        "M645 281 C695 246 761 210 805 177 S905 134 943 86 S987 29 1051 -12",
-        "M865 300 C916 246 983 270 1018 221 S1124 144 1218 106",
-    ]
-    for i, path in enumerate(paths):
-        art.append(f'<path d="{path}" fill="none" stroke="#8b7a78" '
-                   f'stroke-width="{9 if i % 4 == 0 else 3}" opacity="{.13 if i % 4 == 0 else .27}"/>')
-        art.append(f'<path d="{path}" fill="none" stroke="#655961" stroke-width=".7" opacity=".44"/>')
-    art.append('</g>')
-    return art
-
-
-def banner(p, mobile, name, username):
-    w, h = (640, 244) if mobile else (1200, 268)
-    x = 41 if mobile else 64
-    dark = "navy" in p
-    slab_x = w - (156 if mobile else 277)
-    cx, cy, radius = (w - 106, 113, 47) if mobile else (w - 171, 127, 69)
-    title_size = min(55 if mobile else 82, int((slab_x - x - 13) / max(len(name), 1) / .52))
-    cape_x = w - (68 if mobile else 104)
-    art = [metal(), fabric(),
-           rect(14, 26, w - 28, h - 39, "#141421", radius=9),
-           '<g transform="translate(12 20)">']
-    if dark:
-        art.extend(surface(w - 24, h - 40, p))
-        art += [f'<g transform="translate({slab_x-12} 0)">',
-                *marble(w - slab_x, h - 40, True), '</g>']
-    else:
-        art.extend(marble(w - 24, h - 40, False))
-        art.append(f'<path d="M{slab_x-44} 0 H{w-23} V{h-40} H{slab_x+12}Z" '
-                   'fill="#d8e2e9" opacity=".36"/>')
-    art += ['</g>',
-            # The rail and the cape intentionally break the marble silhouette.
-            *trim(1, 34, slab_x - 26, 6),
-            *trim(x, 154, slab_x - x - 22, 4),
-            f'<path d="M{cape_x-6} 15 C{cape_x-2} 55 {cape_x+2} 149 {cape_x-14} {h-6} '
-            f'Q{cape_x+22} {h-17} {w-8} {h-6} L{w-4} 13Z" fill="#191020" opacity=".43"/>',
-            f'<path d="M{cape_x} 8 Q{cape_x+25} 15 {w-10} 4 C{w-24} 55 {w-6} 163 {w-18} {h-4} '
-            f'Q{cape_x+27} {h-22} {cape_x-8} {h-4} C{cape_x+5} 143 {cape_x+5} 62 {cape_x} 8Z" '
-            'fill="url(#cloth)"/>',
-            f'<path d="M{cape_x+13} 15 C{cape_x+25} 60 {cape_x+10} 170 {cape_x+5} {h-14} '
-            f'M{w-27} 14 C{w-42} 63 {w-20} 161 {w-30} {h-13}" '
-            'fill="none" stroke="#d48898" opacity=".5" stroke-width="2"/>',
-            f'<g transform="translate({w-13} 4) rotate(90)">', *trim(0, 0, h-9, 6), '</g>',
-            f'<circle cx="{cx+4}" cy="{cy+7}" r="{radius+4}" fill="#221c27" opacity=".35"/>',
-            f'<circle cx="{cx}" cy="{cy}" r="{radius+4}" fill="url(#brass)"/>',
-            f'<circle cx="{cx}" cy="{cy}" r="{radius+4}" fill="url(#knurl)"/>',
-            f'<circle cx="{cx}" cy="{cy}" r="{radius}" fill="#17283d" stroke="#d2ab73"/>',
-            f'<ellipse cx="{cx}" cy="{cy}" rx="{radius-9}" ry="{radius//3}" '
-            f'transform="rotate(-40 {cx} {cy})" fill="none" stroke="#d9b87d" stroke-width="1.5"/>',
-            f'<path d="M {cx} {cy-24} l 5 19 19 5 -19 5 -5 19 -5 -19 -19 -5 19 -5 Z" '
-            'fill="#fff0d9"/>',
-            text(x, 70 if mobile else 63, "ENGINEERING LOG", 16 if mobile else 19, p["ruby"], style="mono"),
-            text(x - 2, 135, name, title_size, p["ink"], style="display", weight=600),
-            f'<path d="M1 {h-69} Q{w//5} {h-76} {w//3} {h-66} T{slab_x-5} {h-67} '
-            f'L{slab_x-35} {h-35} Q{w//4} {h-45} 0 {h-32}Z" fill="#2a1621" opacity=".3"/>',
-            f'<path d="M0 {h-73} Q{w//6} {h-81} {w//3} {h-72} Q{w//2} {h-62} {slab_x-8} {h-80} '
-            f'L{slab_x-33} {h-42} Q{w//3} {h-34} {w//5} {h-44} Q{w//10} {h-53} 0 {h-37}Z" '
-            'fill="url(#cloth)"/>',
-            f'<path d="M2 {h-70} Q{w//6} {h-78} {w//3} {h-69} Q{w//2} {h-59} {slab_x-9} {h-78}" '
-            'fill="none" stroke="#d59689" opacity=".68"/>',
-            text(x, h - 51, f"@{username}", 14 if mobile else 17, "#fff1e8", style="mono"),
+        '<defs><linearGradient id="enamel" x2="1" y2="1">'
+        '<stop stop-color="#0b1423"/><stop offset=".63" stop-color="#111e2d"/>'
+        '<stop offset="1" stop-color="#1c2531"/></linearGradient>'
+        '<linearGradient id="rail"><stop stop-color="#8f683b"/>'
+        '<stop offset=".22" stop-color="#e0bb81"/><stop offset=".65" stop-color="#b7894f"/>'
+        '<stop offset="1" stop-color="#f1d9a4"/></linearGradient>'
+        f'<clipPath id="inlay"><path d="M{inset} 8H{w-6}V{h-8}H{divide}V32Z"/></clipPath>'
+        '</defs>',
+        rect(0, 0, w, h, "url(#enamel)"),
+        f'<image href="data:image/jpeg;base64,{nameplate_inlay()}" x="{divide}" y="8" '
+        f'width="{w-divide}" height="{h-16}" preserveAspectRatio="xMidYMid slice" '
+        'clip-path="url(#inlay)"/>',
+        # One ruled register, plus the seam that mounts the stone insert.
+        rect(0, 25, inset - 53, 2 if mobile else 3, "url(#rail)"),
+        '<path d="' + "".join(f"M{x} 28l3 -3" for x in range(1, inset - 57, 4))
+        + '" stroke="#49311f" stroke-width=".45" opacity=".55"/>',
+        f'<path d="M{inset} 8L{divide} 32V{h-8}" fill="none" stroke="url(#rail)" '
+        'stroke-width="1.5"/>',
+        f'<path d="M{divide-2} 33V{h-8}" fill="none" stroke="#000" opacity=".52"/>',
+        text(left-2, 116 if mobile else 151, name, title_size, "#fff0d7", style="display", weight=600),
+        text(left, 155 if mobile else 202, "Engineering log", 24 if mobile else 30,
+             "#dcc7ac", style="display"),
+        line(left, h-47, left+23, h-47, "#b7808e", 2),
+        text(left+31, h-42, f"@{username}", 15 if mobile else 17, "#d8c5b7"),
     ]
     return svg(w, h, art)
 
@@ -192,12 +134,9 @@ def activity_card(p, kind, label, value, detail, series):
     w, h = 380, 183
     accent = p["ruby"] if kind in ("current", "history") else p["gold"]
     art = surface(w, h, p)
-    art += [fabric(), metal(),
-        '<path d="M295 1 H371 Q378 1 379 9 V66 Q358 54 347 37 Q324 14 295 1Z" '
-        'fill="url(#cloth)"/>',
-        '<path d="M311 1 Q344 15 357 34 Q366 44 379 46" fill="none" '
-        'stroke="#d48da0" opacity=".56"/>',
-        *trim(18, 19, 34, 4),
+    art += [
+        rect(1, 1, w - 2, 4, p["ruby"] if kind in ("current", "history") else p["gold"]),
+        rect(18, 20, 32, 1, accent),
         text(19, 49, label, 16, p["ink"]),
         text(17, 113, value, 55 if len(value) < 6 else 43, p["ink"], style="display", weight=600),
         line(19, 135, w - 19, 135, p["line"]),
@@ -278,7 +217,7 @@ def calendar(p, mobile, title, start, end, counts, today):
     total = sum(value for day, value in counts.items() if start <= day <= end)
     art = panel(w, h, p)
     art.append(text(20 if mobile else 25, 31 if mobile else 39, title,
-                    18 if mobile else 24, p["ink"], style="serif"))
+                    18 if mobile else 24, p["ink"], style="display", weight=600))
     art.append(text(w - 17, 30 if mobile else 39, f"{total:,}", 16 if mobile else 22,
                     p["ruby"], anchor="end"))
     for dow, label in [(1, "Mon"), (3, "Wed"), (5, "Fri")]:
@@ -315,14 +254,14 @@ def trend(p, mobile, values, dates):
               for i, value in enumerate(values)]
     point_string = " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
     art = panel(w, h, p)
-    art.append(text(22, 32, "30-day activity", 22 if mobile else 25, p["ink"], style="serif"))
+    art.append(text(22, 32, "30-day activity", 22 if mobile else 25, p["ink"], style="display", weight=600))
     art.append(text(w-22, 31, f"{sum(values):,} contributions", 14 if mobile else 18,
                     p["ruby"], anchor="end"))
     for y, label in [(top, top_value), (bottom, 0)]:
         art += [line(left, y, right, y, p["line"]),
                 text(left - 7, y + 4, label, 12, p["soft"], anchor="end")]
     art += [f'<polygon points="{left},{bottom} {point_string} {right},{bottom}" '
-            f'fill="{p["ice"]}"/>',
+            f'fill="{p["ice"]}" opacity=".85"/>',
             f'<polyline points="{point_string}" fill="none" stroke="{p["ruby"]}" '
             'stroke-width="2.5" stroke-linejoin="round"/>']
     for i in (0, 10, 20, 29):
@@ -338,12 +277,12 @@ def wrapped(value, width, lines):
 
 def about(p, mobile, name, fields):
     w = 520 if mobile else 1200
-    size, width = (16, 51) if mobile else (19, 105)
+    size, width = (19, 44) if mobile else (21, 97)
     rows = [(label, wrapped(value, width, 3)) for label, value in fields]
     h = 87 + sum(len(lines) * 24 + 24 for _, lines in rows)
     art = panel(w, h, p)
     art += [text(22, 33, "ABOUT", 15, p["ruby"], style="mono"),
-            text(22, 70, name, 31, p["ink"], style="serif")]
+            text(22, 70, name, 32, p["ink"], style="display", weight=600)]
     y = 98
     for label, lines in rows:
         if label:
@@ -359,7 +298,7 @@ def about(p, mobile, name, fields):
 def project(p, title, description, metadata):
     w, h = 630, 178
     art = panel(w, h, p)
-    art += [text(23, 43, wrapped(title, 36, 1)[0], 30, p["ink"], style="serif"),
+    art += [text(23, 43, wrapped(title, 36, 1)[0], 30, p["ink"], style="display", weight=600),
             text(w - 22, 42, "↗", 23, p["gold"], anchor="end")]
     for i, item in enumerate(wrapped(description, 56, 2)):
         art.append(text(23, 79 + i * 23, item, 20, p["soft"]))
@@ -380,6 +319,6 @@ def video(p, title, thumbnail):
     art += ['<circle cx="196" cy="97" r="28" fill="#652b3d"/>',
             '<path d="M189 83l21 14-21 14z" fill="#fff4e6"/>']
     for i, item in enumerate(wrapped(title, 31, 2)):
-        art.append(text(19, 216 + i * 25, item, 23, p["ink"], style="serif"))
+        art.append(text(19, 216 + i * 25, item, 23, p["ink"], style="display", weight=600))
     art.append(text(19, 267, "WATCH ON YOUTUBE", 12, p["ruby"], style="mono"))
     return svg(w, h, art)

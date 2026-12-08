@@ -120,9 +120,21 @@ def activity(profile, config, data, today):
                        for _, label, value, detail, _ in cards)
     profile.parts.append(profile.picture("activity-cards", summary,
                                         lambda p, m: artwork.activity_grid(p, m, cards), mobile=True))
+    profile.parts.append("### Contribution history")
+    years = []
+    for year in range(today.year, today.year - 10, -1):
+        start, end = date(year, 1, 1), date(year, 12, 31)
+        total = total_between(counts, start, end)
+        chart = profile.picture(
+            f"history-{year}", f"{year}: {total:,} contributions",
+            lambda p, m: artwork.calendar(p, False, str(year), start, end, counts, today),
+            width="630")
+        years.append(f'<td width="640">{chart}</td>')
+    profile.parts.append("<table><tbody><tr>\n" + "\n".join(years) + "\n</tr></tbody></table>")
     login = config["username"]
-    profile.parts.append(f"[Browse 10 years of contributions · full year or by quarter →]"
-                         f"(https://{login.lower()}.github.io/{login}/)")
+    archive = f"https://{login.lower()}.github.io/{login}/"
+    periods = [("Full year", "")] + [(f"Q{i}", f"?period=q{i}") for i in range(1, 5)]
+    profile.parts.append(" · ".join(f"[{label}]({archive}{query})" for label, query in periods))
 
 
 def recent_activity(counts, today):

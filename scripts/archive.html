@@ -6,32 +6,49 @@
 <meta name="color-scheme" content="light dark">
 <title>Contribution history · __NAME__</title>
 <style>
-:root { color-scheme: light dark; --paper:#f5f0e9; --ink:#162437; --soft:#485166; --line:#c5b9b2; --ruby:#6d293d; --on-ruby:#fff8f0; --glow:#b38a54; }
+:root {
+  color-scheme: light dark;
+  --paper:#f2ede3; --ink:#121c28; --soft:#4c4655; --line:#a4927c;
+  --ruby:#651b32; --on-ruby:#fff8ef; --gold:#8a6338; --light-gold:#d7ad72;
+}
 @media (prefers-color-scheme: dark) {
-  :root { --paper:#111c2d; --ink:#fbf3e9; --soft:#c0ccdb; --line:#506078; --ruby:#a95068; --on-ruby:#fff8f0; --glow:#e3bd82; }
+  :root { --paper:#090f19; --ink:#f6eddd; --soft:#c4b8bd; --line:#796348;
+          --ruby:#75223c; --gold:#d4a972; --light-gold:#edc994; }
 }
 * { box-sizing:border-box; }
-body { margin:0; background:var(--paper); color:var(--ink); font:1rem/1.5 "Helvetica Neue", Arial, sans-serif; }
-main { max-width:78rem; margin-inline:auto; padding:clamp(1rem, 4vw, 3rem); }
-a { color:var(--ink); text-underline-offset:.25em; }
-a:focus-visible, button:focus-visible, .years:focus-visible { outline:2px solid var(--glow); outline-offset:3px; }
-header { border-block-start:4px solid var(--glow); padding-block-start:1rem; }
-h1 { font-size:clamp(2rem, 6vw, 4.25rem); line-height:1.05; letter-spacing:-.045em; margin:.7rem 0 1.4rem; }
-h2 { margin:0; font-size:clamp(1.25rem, 3vw, 1.65rem); }
+body { margin:0; background:var(--paper); color:var(--ink);
+       font:1rem/1.5 "Helvetica Neue", Arial, sans-serif; font-variant-numeric:tabular-nums; }
+::selection { background:var(--ruby); color:var(--on-ruby); }
+main { max-width:77rem; margin-inline:auto; padding:clamp(1rem, 4vw, 3rem);
+       padding-block-end:4rem; }
+a { color:var(--ink); text-underline-offset:.25em; text-decoration-color:var(--gold); }
+a:focus-visible, button:focus-visible, .years:focus-visible {
+  outline:2px solid var(--gold); outline-offset:4px;
+}
+header { border-block-start:1px solid var(--gold); padding-block-start:1rem; position:relative; }
+header::before { content:""; position:absolute; inset:-3px auto auto 0;
+                  width:min(32%, 11rem); height:5px; background:var(--ruby); }
+h1 { font-size:clamp(2.45rem, 7vw, 5.2rem); font-weight:600; line-height:1.02;
+     letter-spacing:-.038em; margin:.72rem 0 1.3rem; text-wrap:balance; }
+h2 { margin:0; font-size:clamp(1.38rem, 3vw, 1.9rem); font-weight:600; letter-spacing:-.02em; }
 .trend { display:block; width:100%; height:auto; }
-.history { margin-block-start:2rem; }
+.history { border-block-start:1px solid var(--line); margin-block-start:2.6rem; padding-block-start:.95rem; }
 .history-head { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
-.controls { display:flex; flex-wrap:wrap; gap:.5rem; }
-button { font:inherit; cursor:pointer; border:1px solid var(--line); border-radius:.4rem; color:var(--ink); background:transparent; min-height:2.75rem; padding:.5rem .9rem; }
-button:hover { border-color:var(--glow); }
-button[aria-pressed=true] { background:var(--ruby); color:var(--on-ruby); border-color:var(--ruby); }
-button:disabled { opacity:.45; cursor:default; }
-.years { display:flex; list-style:none; gap:.75rem; margin:1rem 0 .8rem; padding:0 0 .6rem; overflow-x:auto; overscroll-behavior-inline:contain; scroll-snap-type:x proximity; }
+.controls { display:flex; flex-wrap:wrap; gap:.45rem; }
+button { font:inherit; font-weight:600; cursor:pointer; border:1px solid var(--line);
+         border-radius:0; color:var(--ink); background:transparent; min-height:2.75rem;
+         padding:.45rem .85rem; }
+button:hover:not(:disabled) { border-color:var(--gold); box-shadow:inset 0 -2px var(--gold); }
+button[aria-pressed=true] { background:var(--ruby); color:var(--on-ruby); border-color:var(--light-gold); }
+button:disabled { opacity:.47; cursor:default; }
+.years { display:flex; list-style:none; gap:.65rem; margin:1rem 0 1.15rem; padding:0 0 .64rem;
+         overflow-x:auto; overscroll-behavior-inline:contain; scroll-snap-type:x proximity;
+         scrollbar-color:var(--gold) transparent; scrollbar-width:thin; }
 .years li { flex:0 0 min(100%, 44rem); min-width:0; scroll-snap-align:start; }
 .years img { width:100%; height:auto; display:block; }
-.filters { margin-block-start:.5rem; }
-.filters h3 { font-size:1rem; margin:0 0 .55rem; color:var(--soft); }
-.status { color:var(--soft); margin:1rem 0 0; }
+.filters { display:flex; align-items:baseline; gap:.75rem 1.05rem; flex-wrap:wrap; }
+.filters h3 { font-size:1rem; margin:0; font-weight:600; }
+.status { color:var(--soft); margin:.8rem 0 0; }
 </style>
 </head>
 <body>
@@ -109,6 +126,8 @@ older.addEventListener('click', () => step(1));
 track.addEventListener('scroll', updateArrows, { passive:true });
 window.addEventListener('resize', updateArrows);
 for (const button of filters) button.addEventListener('click', () => setPeriod(button.dataset.period));
+const requestedPeriod = new URLSearchParams(location.search).get('period');
+if (filters.some(button => button.dataset.period === requestedPeriod)) setPeriod(requestedPeriod);
 updateArrows();
 </script>
 </body>
