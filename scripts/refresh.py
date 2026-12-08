@@ -119,8 +119,7 @@ def activity(profile, data, today):
                         width="240")
         for kind, label, value, detail, series in cards
     ]
-    profile.row(images[:3])
-    profile.row(images[3:])
+    profile.row(images)
 
     def chart(key, title, start, end):
         amount = total_between(counts, start, end)
