@@ -6,19 +6,29 @@
 
 ## GitHub activity
 
-<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/profile/stats-phone-dark.svg"><source media="(max-width: 600px)" srcset="assets/profile/stats-phone-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/profile/stats-dark.svg"><img src="assets/profile/stats-light.svg" alt="Contributions in 12 months: 487. Current streak: 1 days, Since Dec 08, 2026. Longest streak: 6 days. Contributions since 2018: 912. Public repositories: 17. Stars earned: 0. Release downloads: 0" width="100%"></picture>
+<p align="center">
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/profile/activity-year-dark.svg"><img src="assets/profile/activity-year-light.svg" alt="Contributions: 488. Last 12 months." width="240"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/profile/activity-current-dark.svg"><img src="assets/profile/activity-current-light.svg" alt="Current streak: 1 day. Since Dec 08, 2026." width="240"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/profile/activity-record-dark.svg"><img src="assets/profile/activity-record-light.svg" alt="Longest streak: 6 days. Personal best." width="240"></picture>
+</p>
 
-<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/profile/calendar-6m-phone-dark.svg"><source media="(max-width: 600px)" srcset="assets/profile/calendar-6m-phone-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/profile/calendar-6m-dark.svg"><img src="assets/profile/calendar-6m-light.svg" alt="Last 6 months: 182 contributions, 2026-06-09 through 2026-12-08" width="100%"></picture>
+<p align="center">
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/profile/activity-history-dark.svg"><img src="assets/profile/activity-history-light.svg" alt="Lifetime contributions: 913. Since 2018." width="240"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/profile/activity-repos-dark.svg"><img src="assets/profile/activity-repos-light.svg" alt="Public repositories: 17. Repositories on GitHub." width="240"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/profile/activity-stars-dark.svg"><img src="assets/profile/activity-stars-light.svg" alt="Stars earned: 0. On public repositories." width="240"></picture>
+</p>
 
-<details><summary>Last 12 months · 487 contributions</summary>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/profile/calendar-6m-phone-dark.svg"><source media="(max-width: 600px)" srcset="assets/profile/calendar-6m-phone-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/profile/calendar-6m-dark.svg"><img src="assets/profile/calendar-6m-light.svg" alt="Last 6 months: 183 contributions, 2026-06-09 through 2026-12-08" width="100%"></picture>
 
-<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/profile/calendar-12m-phone-dark.svg"><source media="(max-width: 600px)" srcset="assets/profile/calendar-12m-phone-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/profile/calendar-12m-dark.svg"><img src="assets/profile/calendar-12m-light.svg" alt="Last 12 months: 487 contributions, 2025-12-09 through 2026-12-08" width="100%"></picture>
+<details><summary>Last 12 months · 488 contributions</summary>
+
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/profile/calendar-12m-phone-dark.svg"><source media="(max-width: 600px)" srcset="assets/profile/calendar-12m-phone-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/profile/calendar-12m-dark.svg"><img src="assets/profile/calendar-12m-light.svg" alt="Last 12 months: 488 contributions, 2025-12-09 through 2026-12-08" width="100%"></picture>
 
 </details>
 
-<details><summary>2026 · 469 contributions</summary>
+<details><summary>2026 · 470 contributions</summary>
 
-<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/profile/calendar-2026-phone-dark.svg"><source media="(max-width: 600px)" srcset="assets/profile/calendar-2026-phone-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/profile/calendar-2026-dark.svg"><img src="assets/profile/calendar-2026-light.svg" alt="2026: 469 contributions, 2026-01-01 through 2026-12-08" width="100%"></picture>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/profile/calendar-2026-phone-dark.svg"><source media="(max-width: 600px)" srcset="assets/profile/calendar-2026-phone-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/profile/calendar-2026-dark.svg"><img src="assets/profile/calendar-2026-light.svg" alt="2026: 470 contributions, 2026-01-01 through 2026-12-08" width="100%"></picture>
 
 </details>
 
@@ -70,7 +80,7 @@
 
 </details>
 
-<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/profile/trend-30d-phone-dark.svg"><source media="(max-width: 600px)" srcset="assets/profile/trend-30d-phone-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/profile/trend-30d-dark.svg"><img src="assets/profile/trend-30d-light.svg" alt="36 contributions in 30 days" width="100%"></picture>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/profile/trend-30d-phone-dark.svg"><source media="(max-width: 600px)" srcset="assets/profile/trend-30d-phone-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/profile/trend-30d-dark.svg"><img src="assets/profile/trend-30d-light.svg" alt="37 contributions in 30 days" width="100%"></picture>
 
 ## About
 
