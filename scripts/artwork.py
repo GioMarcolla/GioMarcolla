@@ -67,18 +67,18 @@ def surface(w, h, p):
     ]
 
 
-def fabric():
-    return ('<defs><linearGradient id="cloth">'
-            '<stop stop-color="#391320"/><stop offset=".23" stop-color="#854359"/>'
-            '<stop offset=".39" stop-color="#a95870"/><stop offset=".54" stop-color="#5d263d"/>'
-            '<stop offset=".78" stop-color="#74334a"/><stop offset="1" stop-color="#431828"/>'
-            '</linearGradient></defs>')
-
-
 def panel(w, h, p):
-    return [*surface(w, h, p), fabric(),
-            f'<path d="M1 14 Q8 19 13 16 C8 49 15 83 7 {h-19} L1 {h-15}Z" fill="url(#cloth)"/>',
-            f'<path d="M4 21 Q10 {h//2} 5 {h-22}" fill="none" stroke="#b86578" opacity=".6"/>']
+    return [*surface(w, h, p),
+            line(1, 1, w - 15, 1, p["gold"], 1.5),
+            f'<path d="M{w-15} 1h14v14z" fill="{p["ruby"]}" opacity=".67"/>']
+
+
+def layer(drawing, key, x=0, y=0, scale=1):
+    drawing = drawing.split(">", 1)[1].rsplit("</svg>", 1)[0]
+    drawing = re.sub(r'id="([^"]+)"|url\(#([^)]+)\)',
+                     lambda match: (f'id="{key}-{match[1]}"' if match[1] else
+                                    f'url(#{key}-{match[2]})'), drawing)
+    return f'<g transform="translate({x} {y}) scale({scale})">{drawing}</g>'
 
 
 @lru_cache(maxsize=1)
@@ -133,10 +133,8 @@ def badge(p, label):
 def activity_card(p, kind, label, value, detail, series):
     w, h = 380, 183
     accent = p["ruby"] if kind in ("current", "history") else p["gold"]
-    art = surface(w, h, p)
-    art += [
-        rect(1, 1, w - 2, 4, p["ruby"] if kind in ("current", "history") else p["gold"]),
-        rect(18, 20, 32, 1, accent),
+    art = [
+        rect(19, 21, 14, 2, accent),
         text(19, 49, label, 16, p["ink"]),
         text(17, 113, value, 55 if len(value) < 6 else 43, p["ink"], style="display", weight=600),
         line(19, 135, w - 19, 135, p["line"]),
@@ -191,19 +189,39 @@ def activity_card(p, kind, label, value, detail, series):
     return svg(w, h, art)
 
 
-def activity_grid(p, mobile, cards):
+def engineering_log(p, mobile, name, login, dates, values, cards):
+    w, header_height = (700, 258) if mobile else (1200, 332)
     columns = 2 if mobile else 3
-    width, height, gap = 380, 183, 4
-    body = []
-    for index, card in enumerate(cards):
-        drawing = activity_card(p, *card).split(">", 1)[1].rsplit("</svg>", 1)[0]
-        drawing = re.sub(r'id="([^"]+)"|url\(#([^)]+)\)',
-                         lambda match: (f'id="c{index}-{match[1]}"' if match[1] else
-                                        f'url(#c{index}-{match[2]})'), drawing)
-        x, y = (width + gap) * (index % columns), (height + gap) * (index // columns)
-        body.append(f'<g transform="translate({x} {y})">{drawing}</g>')
-    rows = (len(cards) + columns - 1) // columns
-    return svg(columns * width + (columns - 1) * gap, rows * height + (rows - 1) * gap, body)
+    chart_w, chart_h = (520, 181) if mobile else (1200, 219)
+    pad = 20 if mobile else 37
+    bay_w = (w - 2 * pad) / columns
+    chart_scale = (w - 2 * pad) / chart_w
+    card_scale = bay_w / 380
+    row_h = 183 * card_scale
+    chart_y = header_height + 17
+    stats_y = chart_y + chart_h * chart_scale + 18
+    h = round(stats_y + len(cards) // columns * row_h + 17)
+    enamel = PALETTES["dark"]
+    # The nameplate and data bays share a continuous enamel base and perimeter.
+    # Warm labels and a fine gold divider carry across the join.
+    art = surface(w, h, enamel)
+    art.append(layer(banner(p, mobile, name, login), "nameplate"))
+    art.append(line(pad, header_height + 1, w - pad, header_height + 1, enamel["gold"]))
+    art.append(layer(trend(enamel, mobile, values, dates, integrated=True), "recent",
+                     pad, chart_y, chart_scale))
+    art.append(line(pad, stats_y, w - pad, stats_y, enamel["gold"]))
+    for n in range(1, columns):
+        x = round(pad + bay_w * n, 2)
+        art.append(line(x, stats_y, x, h - 17, enamel["line"]))
+    for n in range(1, len(cards) // columns):
+        y = round(stats_y + n * row_h, 2)
+        art.append(line(pad, y, w - pad, y, enamel["line"]))
+    for i, card in enumerate(cards):
+        x = round(pad + i % columns * bay_w, 2)
+        y = round(stats_y + i // columns * row_h, 2)
+        art.append(layer(activity_card(enamel, *card), f"metric-{i}", x, y, card_scale))
+    art.append(line(w - 1, header_height, w - 1, h - 1, enamel["gold"]))
+    return svg(w, h, art)
 
 
 def calendar(p, mobile, title, start, end, counts, today):
@@ -246,15 +264,15 @@ def calendar(p, mobile, title, start, end, counts, today):
     return svg(w, h, art)
 
 
-def trend(p, mobile, values, dates):
+def trend(p, mobile, values, dates, *, integrated=False):
     w, h = (520, 181) if mobile else (1200, 219)
     left, right, top, bottom = 49, w - 25, 57, h - 35
     top_value = max(max(values), 1)
     points = [(left + i * (right - left) / 29, bottom - value * (bottom - top) / top_value)
               for i, value in enumerate(values)]
     point_string = " ".join(f"{x:.1f},{y:.1f}" for x, y in points)
-    art = panel(w, h, p)
-    art.append(text(22, 32, "30-day activity", 22 if mobile else 25, p["ink"], style="display", weight=600))
+    art = [] if integrated else panel(w, h, p)
+    art.append(text(19, 32, "30-day activity", 22 if mobile else 25, p["ink"], style="display", weight=600))
     art.append(text(w-22, 31, f"{sum(values):,} contributions", 14 if mobile else 18,
                     p["ruby"], anchor="end"))
     for y, label in [(top, top_value), (bottom, 0)]:

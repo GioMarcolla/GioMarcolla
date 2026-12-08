@@ -90,7 +90,7 @@ class Profile:
                 asset.unlink()
 
 
-def activity(profile, config, data, today):
+def activity_cards(data, today):
     counts = data["counts"]
     year_start = ago_months(today, 12) + ONE_DAY
     current, longest, since = streaks(counts, today)
@@ -102,7 +102,7 @@ def activity(profile, config, data, today):
     def days(count):
         return f"{count:,} day" + ("s" if count != 1 else "")
 
-    cards = [
+    return [
         ("year", "Contributions", f"{period:,}", "Last 12 months", monthly),
         ("current", "Current streak", days(current),
          f"Since {since:%b %d, %Y}" if since else "No active streak", recent),
@@ -112,15 +112,11 @@ def activity(profile, config, data, today):
         ("repos", "Public repositories", f"{data['repos']:,}", "Repositories on GitHub", ()),
         ("stars", "Stars earned", f"{data['stars']:,}", "On public repositories", (data["stars"],)),
     ]
-    profile.parts.append("## GitHub activity")
-    dates, values = recent_activity(counts, today)
-    profile.parts.append(profile.picture("trend-30d", f"{sum(values):,} contributions in 30 days",
-                                        lambda p, m: artwork.trend(p, m, values, dates), mobile=True))
-    summary = " ".join(f"{label}: {value}. {detail}."
-                       for _, label, value, detail, _ in cards)
-    profile.parts.append(profile.picture("activity-cards", summary,
-                                        lambda p, m: artwork.activity_grid(p, m, cards), mobile=True))
-    profile.parts.append("### Contribution history")
+
+
+def contribution_history(profile, config, data, today):
+    counts = data["counts"]
+    profile.parts.append("## Contribution history")
     years = []
     for year in range(today.year, today.year - 10, -1):
         start, end = date(year, 1, 1), date(year, 12, 31)
@@ -178,21 +174,29 @@ def render(config, data, today, demo=False):
     login, name = config["username"], config["name"]
     github = f"https://github.com/{login}"
     website = config["website"]
-    profile.parts.append(profile.picture("banner", f"{name}, @{login} · Engineering Log",
-                                         lambda p, m: artwork.banner(p, m, name, login),
-                                         mobile=True, url=website))
+    title = f"{name}, @{login} · Engineering Log"
+    if data:
+        cards = activity_cards(data, today)
+        dates, values = recent_activity(data["counts"], today)
+        summary = " ".join(f"{label}: {value}. {detail}."
+                           for _, label, value, detail, _ in cards)
+        alt = f"{title}. GitHub activity: {sum(values):,} contributions in 30 days. {summary}"
+        profile.parts.append(profile.picture(
+            "engineering-log", alt,
+            lambda p, m: artwork.engineering_log(p, m, name, login, dates, values, cards),
+            mobile=True, url=website))
+    else:
+        profile.parts.append(profile.picture("banner", title,
+                                             lambda p, m: artwork.banner(p, m, name, login),
+                                             mobile=True, url=website))
     links = [{"label": "GitHub", "url": github}, *config["links"]]
     if website:
         links.append({"label": "Website", "url": website})
     channel = config["youtube_channel_id"]
     if channel and not any(link["label"].lower() == "youtube" for link in links):
         links.append({"label": "YouTube", "url": f"https://www.youtube.com/channel/{channel}"})
-    profile.row([profile.picture(f"link-{i+1}", link["label"],
-                                lambda p, m: artwork.badge(p, link["label"]),
-                                width=str(max(92, 43 + len(link["label"]) * 8)), url=link["url"])
-                 for i, link in enumerate(links)])
     if data:
-        activity(profile, config, data, today)
+        contribution_history(profile, config, data, today)
     else:
         profile.parts.append(f"[View GitHub activity]({github}#contribution-graph)")
     fields = [
@@ -207,6 +211,11 @@ def render(config, data, today, demo=False):
             "about", ". ".join([name] + [f"{label}: {value}" if label else value
                                        for label, value in fields]),
             lambda p, m: artwork.about(p, m, name, fields), mobile=True))
+    badges = [profile.picture(f"link-{i+1}", link["label"],
+                                lambda p, m: artwork.badge(p, link["label"]),
+                                width=str(max(92, 43 + len(link["label"]) * 8)), url=link["url"])
+              for i, link in enumerate(links)]
+    profile.parts.append("<p>" + " ".join(badges) + "</p>")
     projects(profile, (data or {}).get("projects", config["projects"]),
              (data or {}).get("metrics", {}), login)
     if data and data["videos"]:
