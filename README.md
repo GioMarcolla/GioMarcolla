@@ -6,11 +6,26 @@
 
 ## GitHub activity
 
-<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/profile/trend-30d-phone-dark.svg"><source media="(max-width: 600px)" srcset="assets/profile/trend-30d-phone-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/profile/trend-30d-dark.svg"><img src="assets/profile/trend-30d-light.svg" alt="41 contributions in 30 days" width="100%"></picture>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/profile/trend-30d-phone-dark.svg"><source media="(max-width: 600px)" srcset="assets/profile/trend-30d-phone-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/profile/trend-30d-dark.svg"><img src="assets/profile/trend-30d-light.svg" alt="42 contributions in 30 days" width="100%"></picture>
 
-<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/profile/activity-cards-phone-dark.svg"><source media="(max-width: 600px)" srcset="assets/profile/activity-cards-phone-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/profile/activity-cards-dark.svg"><img src="assets/profile/activity-cards-light.svg" alt="Contributions: 492. Last 12 months. Current streak: 1 day. Since Dec 08, 2026. Longest streak: 6 days. Personal best. Lifetime contributions: 917. Since 2018. Public repositories: 17. Repositories on GitHub. Stars earned: 0. On public repositories." width="100%"></picture>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/profile/activity-cards-phone-dark.svg"><source media="(max-width: 600px)" srcset="assets/profile/activity-cards-phone-light.svg"><source media="(prefers-color-scheme: dark)" srcset="assets/profile/activity-cards-dark.svg"><img src="assets/profile/activity-cards-light.svg" alt="Contributions: 493. Last 12 months. Current streak: 1 day. Since Dec 08, 2026. Longest streak: 6 days. Personal best. Lifetime contributions: 918. Since 2018. Public repositories: 17. Repositories on GitHub. Stars earned: 0. On public repositories." width="100%"></picture>
 
-[Browse 10 years of contributions · full year or by quarter →](https://giomarcolla.github.io/GioMarcolla/)
+### Contribution history
+
+<table><tbody><tr>
+<td width="640"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/profile/history-2026-dark.svg"><img src="assets/profile/history-2026-light.svg" alt="2026: 475 contributions" width="630"></picture></td>
+<td width="640"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/profile/history-2025-dark.svg"><img src="assets/profile/history-2025-light.svg" alt="2025: 186 contributions" width="630"></picture></td>
+<td width="640"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/profile/history-2024-dark.svg"><img src="assets/profile/history-2024-light.svg" alt="2024: 1 contributions" width="630"></picture></td>
+<td width="640"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/profile/history-2023-dark.svg"><img src="assets/profile/history-2023-light.svg" alt="2023: 166 contributions" width="630"></picture></td>
+<td width="640"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/profile/history-2022-dark.svg"><img src="assets/profile/history-2022-light.svg" alt="2022: 55 contributions" width="630"></picture></td>
+<td width="640"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/profile/history-2021-dark.svg"><img src="assets/profile/history-2021-light.svg" alt="2021: 6 contributions" width="630"></picture></td>
+<td width="640"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/profile/history-2020-dark.svg"><img src="assets/profile/history-2020-light.svg" alt="2020: 28 contributions" width="630"></picture></td>
+<td width="640"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/profile/history-2019-dark.svg"><img src="assets/profile/history-2019-light.svg" alt="2019: 0 contributions" width="630"></picture></td>
+<td width="640"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/profile/history-2018-dark.svg"><img src="assets/profile/history-2018-light.svg" alt="2018: 1 contributions" width="630"></picture></td>
+<td width="640"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/profile/history-2017-dark.svg"><img src="assets/profile/history-2017-light.svg" alt="2017: 0 contributions" width="630"></picture></td>
+</tr></tbody></table>
+
+[Full year](https://giomarcolla.github.io/GioMarcolla/) · [Q1](https://giomarcolla.github.io/GioMarcolla/?period=q1) · [Q2](https://giomarcolla.github.io/GioMarcolla/?period=q2) · [Q3](https://giomarcolla.github.io/GioMarcolla/?period=q3) · [Q4](https://giomarcolla.github.io/GioMarcolla/?period=q4)
 
 ## About
 
